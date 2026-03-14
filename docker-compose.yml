@@ -1,0 +1,80 @@
+services:
+  eureka-server:
+    build: ./service-discovery
+    container_name: eureka-server
+    ports:
+      - "8081:8081"
+    networks:
+      - app-network
+
+  api-gateway:
+    build: ./gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_ZONE=${EUREKA_URL} # Serviço precisa achar o Server
+    depends_on:
+      eureka-server:
+        condition: service_started
+    networks:
+      - app-network
+
+  mysql-db:
+    image: mysql:8.4
+    container_name: mysql-food
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      timeout: 5s
+      retries: 10
+      interval: 10s
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_pass
+    ports:
+      - "${MYSQL_PORT_EXTERNAL}:${MYSQL_PORT_INTERNAL}"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - app-network
+
+  pedido-service:
+    build: ./pedido-service
+    container_name: pedido-service
+    environment:
+      - EUREKA_ZONE=${EUREKA_URL} # Serviço precisa achar o Server
+      - DB_HOST_PEDIDOS=mysql-db
+      - DB_NAME_PEDIDOS=${DB_NAME_PEDIDOS}
+      - DB_USER_PEDIDOS=${DB_USER}
+      - DB_PASSWORD_PEDIDOS=${MYSQL_ROOT_PASSWORD}
+    depends_on:
+      eureka-server:
+        condition: service_started
+      mysql-db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  pagamento-service:
+    build: ./pagamento-service
+    container_name: pagamento-service
+    environment:
+      - EUREKA_ZONE=${EUREKA_URL} # Serviço precisa achar o Server
+      - DB_HOST_PAGAMENTO=mysql-db
+      - DB_NAME_PAGAMENTO=${DB_NAME_PAGAMENTOS}
+      - DB_USER_PAGAMENTO=${DB_USER}
+      - DB_PASSWORD_PAGAMENTO=${MYSQL_ROOT_PASSWORD}
+    depends_on:
+      eureka-server:
+        condition: service_started
+      mysql-db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mysql_data: # Volume para persistência dos dados do MySQL

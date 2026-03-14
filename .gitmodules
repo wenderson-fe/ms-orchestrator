@@ -1,0 +1,12 @@
+[submodule "service-discovery"]
+	path = service-discovery
+	url = https://github.com/wenderson-fe/eureka-server
+[submodule "gateway"]
+	path = gateway
+	url = https://github.com/wenderson-fe/api-gateway
+[submodule "pagamento-service"]
+	path = pagamento-service
+	url = https://github.com/wenderson-fe/pagamento
+[submodule "pedido-service"]
+	path = pedido-service
+	url = https://github.com/wenderson-fe/pedido
